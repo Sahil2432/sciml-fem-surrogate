@@ -1,0 +1,26 @@
+import torch
+from dataset import CFDDataset
+from model import CFDSurrogateMLP
+from train_pinn import navier_stokes_loss
+
+def test_dataset_normalization():
+    ds = CFDDataset("Data/aerofoil_cfd.csv", ["x", "y"], ["u", "v", "p"])
+    assert ds.X.shape[1] == 2 and ds.y.shape[1] == 3
+    assert not torch.isnan(ds.X).any() and not torch.isnan(ds.y).any()
+    assert abs(ds.X.mean().item()) < 1e-4, "Inputs not zero-centered"
+
+def test_model_and_pde_autograd():
+    ds = CFDDataset("Data/aerofoil_cfd.csv", ["x", "y"], ["u", "v", "p"])
+    model = CFDSurrogateMLP()
+    X_sample = ds.X[:16]
+    out = model(X_sample)
+    assert out.shape == (16, 3)
+
+    # Verify 2nd-order Navier-Stokes autograd runs and produces finite scalar
+    res = navier_stokes_loss(model, X_sample, ds)
+    assert res.ndim == 0 and torch.isfinite(res) and res.item() >= 0.0
+
+if __name__ == "__main__":
+    test_dataset_normalization()
+    test_model_and_pde_autograd()
+    print("All pipeline & autograd tests passed.")

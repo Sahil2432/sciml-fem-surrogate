@@ -21,7 +21,7 @@ def train_model(use_physics=False, epochs=800):
     model = CFDSurrogateMLP().to(device)
     opt = torch.optim.Adam(model.parameters(), lr=5e-3)
     criterion = nn.MSELoss()
-
+    
     for _ in range(epochs):
         opt.zero_grad()
         loss = criterion(model(X_sparse), y_sparse)
@@ -29,7 +29,23 @@ def train_model(use_physics=False, epochs=800):
             loss = loss + 0.05 * navier_stokes_loss(model, X_colloc, ds)
         loss.backward()
         opt.step()
+    # Stage 2: L-BFGS fine-tuning (standard for PINNs)
+    if use_physics:
+        lbfgs = torch.optim.LBFGS(
+            model.parameters(),
+            lr=1.0,
+            max_iter=200,
+            history_size=50,
+            line_search_fn="strong_wolfe"
+        )
 
+        def closure():
+            lbfgs.zero_grad()
+            loss = criterion(model(X_sparse), y_sparse) + 0.05 * navier_stokes_loss(model, X_colloc, ds)
+            loss.backward()
+            return loss
+
+        lbfgs.step(closure)
     model.eval()
     with torch.no_grad():
         test_mse = criterion(model(X_all), y_all).item()
