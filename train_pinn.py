@@ -18,28 +18,39 @@ train_ds, val_ds = random_split(full_dataset, [train_size, val_size])
 train_loader = DataLoader(train_ds, batch_size=64, shuffle=True)
 val_loader = DataLoader(val_ds, batch_size=64, shuffle=False)
 
-# 2. Physics-informed continuity residual: du/dx + dv/dy = 0
-def continuity_loss(model, X_b):
-    # Enable gradient tracking on spatial coordinates (x, y)
+# 2. Physics-informed navier-stokes momentum: du/dx + dv/dy = 0
+def navier_stokes_loss(model, X_b, ds, nu=1.0/40.0):
     X_b = X_b.clone().detach().requires_grad_(True)
     preds = model(X_b)
-    u_norm, v_norm = preds[:, 0:1], preds[:, 1:2]
+    u_n, v_n, p_n = preds[:, 0:1], preds[:, 1:2], preds[:, 2:3]
 
-    # Compute gradients w.r.t. normalized (x, y)
-    grad_u = torch.autograd.grad(
-        u_norm, X_b, grad_outputs=torch.ones_like(u_norm), create_graph=True
-    )[0]
-    grad_v = torch.autograd.grad(
-        v_norm, X_b, grad_outputs=torch.ones_like(v_norm), create_graph=True
-    )[0]
+    # Physical values (needed for nonlinear convection u*du/dx)
+    x_s, y_s = float(ds.X_std[0]), float(ds.X_std[1])
+    u_s, v_s, p_s = float(ds.y_std[0]), float(ds.y_std[1]), float(ds.y_std[2])
+    u = u_n * u_s + float(ds.y_mean[0])
+    v = v_n * v_s + float(ds.y_mean[1])
 
-    # Apply chain rule to recover physical du/dx and dv/dy
-    du_dx = (u_std / x_std) * grad_u[:, 0:1]
-    dv_dy = (v_std / y_std) * grad_v[:, 1:2]
+    # 1st-order gradients
+    grad_u = torch.autograd.grad(u_n, X_b, torch.ones_like(u_n), create_graph=True)[0]
+    grad_v = torch.autograd.grad(v_n, X_b, torch.ones_like(v_n), create_graph=True)[0]
+    grad_p = torch.autograd.grad(p_n, X_b, torch.ones_like(p_n), create_graph=True)[0]
 
-    residual = du_dx + dv_dy
-    return torch.mean(residual ** 2)
+    u_x, u_y = (u_s / x_s) * grad_u[:, 0:1], (u_s / y_s) * grad_u[:, 1:2]
+    v_x, v_y = (v_s / x_s) * grad_v[:, 0:1], (v_s / y_s) * grad_v[:, 1:2]
+    p_x, p_y = (p_s / x_s) * grad_p[:, 0:1], (p_s / y_s) * grad_p[:, 1:2]
 
+    # 2nd-order gradients (viscous diffusion terms)
+    u_xx = (1.0 / x_s) * torch.autograd.grad(u_x, X_b, torch.ones_like(u_x), create_graph=True)[0][:, 0:1]
+    u_yy = (1.0 / y_s) * torch.autograd.grad(u_y, X_b, torch.ones_like(u_y), create_graph=True)[0][:, 1:2]
+    v_xx = (1.0 / x_s) * torch.autograd.grad(v_x, X_b, torch.ones_like(v_x), create_graph=True)[0][:, 0:1]
+    v_yy = (1.0 / y_s) * torch.autograd.grad(v_y, X_b, torch.ones_like(v_y), create_graph=True)[0][:, 1:2]
+
+    # PDE residuals: Continuity + X-Momentum + Y-Momentum
+    r_cont = u_x + v_y
+    r_mom_x = u * u_x + v * u_y + p_x - nu * (u_xx + u_yy)
+    r_mom_y = u * v_x + v * v_y + p_y - nu * (v_xx + v_yy)
+
+    return torch.mean(r_cont**2) + torch.mean(r_mom_x**2) + torch.mean(r_mom_y**2)
 # 3. Train PINN (Data Loss + lambda * Physics Loss)
 model = CFDSurrogateMLP().to(device)
 criterion = nn.MSELoss()
@@ -54,7 +65,7 @@ for epoch in range(1, 51):
         optimizer.zero_grad()
 
         loss_data = criterion(model(X_b), y_b)
-        loss_phys = continuity_loss(model, X_b)
+        loss_phys = navier_stokes_loss(model, X_b, full_dataset)
         loss = loss_data + lambda_phys * loss_phys
 
         loss.backward()
