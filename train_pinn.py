@@ -2,7 +2,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, random_split
 from dataset import CFDDataset
-from train import CFDSurrogateMLP
+from model import CFDSurrogateMLP
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 

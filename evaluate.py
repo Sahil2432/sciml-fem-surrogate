@@ -3,22 +3,9 @@ import torch
 import torch.nn as nn
 import matplotlib.pyplot as plt
 from dataset import CFDDataset
+from model import CFDSurrogateMLP
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-
-class CFDSurrogateMLP(nn.Module):
-    def __init__(self, in_dim=2, hidden_dim=64, out_dim=3):
-        super().__init__()
-        self.net = nn.Sequential(
-            nn.Linear(in_dim, hidden_dim),
-            nn.Tanh(),
-            nn.Linear(hidden_dim, hidden_dim),
-            nn.Tanh(),
-            nn.Linear(hidden_dim, out_dim)
-        )
-
-    def forward(self, x):
-        return self.net(x)
 
 def compute_continuity_residual(model, X, x_std, y_std, u_std, v_std):
     X = X.clone().detach().requires_grad_(True)

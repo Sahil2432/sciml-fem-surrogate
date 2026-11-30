@@ -3,25 +3,11 @@ import torch.nn as nn
 from torch.utils.data import DataLoader, random_split
 import matplotlib.pyplot as plt
 from dataset import CFDDataset
+from model import CFDSurrogateMLP
 
 # 1. Device configuration (uses your GTX 1650 if CUDA PyTorch is installed)
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print("Training on:", device)
-
-# 2. Model definition
-class CFDSurrogateMLP(nn.Module):
-    def __init__(self, in_dim=2, hidden_dim=64, out_dim=3):
-        super().__init__()
-        self.net = nn.Sequential(
-            nn.Linear(in_dim, hidden_dim),
-            nn.Tanh(),
-            nn.Linear(hidden_dim, hidden_dim),
-            nn.Tanh(),
-            nn.Linear(hidden_dim, out_dim)
-        )
-
-    def forward(self, x):
-        return self.net(x)
 
 # 3. Load dataset & split 80% train / 20% validation
 full_dataset = CFDDataset("Data/aerofoil_cfd.csv", ["x", "y"], ["u", "v", "p"])
