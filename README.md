@@ -1,3 +1,16 @@
+# SciML FEM/CFD Surrogate: PINN, FNO2d & PINO for 2D Navier-Stokes
+
+![SciML Pipeline CI](https://github.com/Sahil2432/sciml-fem-surrogate/actions/workflows/ci.yml/badge.svg)
+
+## Master Benchmark
+
+| Model | Regime | Parameters | Test MSE | Inference Latency |
+| :--- | :--- | :---: | :---: | :---: |
+| Baseline MLP | Pointwise (Re=40) | ... | ... | ... |
+| Navier-Stokes PINN | Pointwise (Re=40) | ... | ... | ... |
+| FNO2d (100 fields) | Operator (Unseen Re, PDE=...) | ... | ... | ... |
+| PINO (10 + 40 PDE) | Operator (Unseen Re, PDE=...) | ... | ... | ... |
+
 # SciML 2D CFD Surrogate (Baseline MLP vs. PINN)
 
 A PyTorch surrogate modeling pipeline for 2D steady-state velocity and pressure fields $(u, v, p)$ from spatial coordinates $(x, y)$, comparing a standard data-driven MLP against a Physics-Informed Neural Network (PINN) enforcing the 2D incompressible continuity equation:
