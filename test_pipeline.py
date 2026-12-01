@@ -3,6 +3,7 @@ from dataset import CFDDataset
 from model import CFDSurrogateMLP
 from train_pinn import navier_stokes_loss
 from fno import FNO2d
+from train_pino import pde_residual_grid
 
 def test_dataset_normalization():
     ds = CFDDataset("Data/aerofoil_cfd.csv", ["x", "y"], ["u", "v", "p"])
@@ -33,3 +34,11 @@ def test_fno_resolution_invariance():
         out = model(x)
         assert out.shape == (2, 3, res, res)
         assert torch.isfinite(out).all()
+
+def test_pino_pde_residual():
+    pred = torch.randn(2, 3, 32, 32, requires_grad=True)
+    re_norm = torch.full((2, 1, 32, 32), 0.4)
+    res = pde_residual_grid(pred, re_norm)
+    assert res.ndim == 0 and torch.isfinite(res) and res.item() >= 0.0
+    res.backward()
+    assert pred.grad is not None and torch.isfinite(pred.grad).all()
