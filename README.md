@@ -1,6 +1,6 @@
 # SciML FEM/CFD Surrogate: PINN, FNO2d & PINO for 2D Navier-Stokes
 
-![SciML Pipeline CI](https://github.com/Sahil2432/sciml-fem-surrogate/actions/workflows/ci.yml/badge.svg)
+[![Open Live Demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://sciml-fem-surrogate-rxthltutmmpufrdyhufvj6.streamlit.app/)
 
 ## Master Benchmark
 
