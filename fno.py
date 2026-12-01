@@ -1,5 +1,35 @@
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
+
+class FNO2d(nn.Module):
+    def __init__(self, modes1=12, modes2=12, width=32, in_channels=3, out_channels=3):
+        super().__init__()
+        self.width = width
+        # 1. Lifting layer: (x, y, Re) -> hidden width
+        self.fc0 = nn.Linear(in_channels, width)
+
+        # 2. Four Fourier layers + local 1x1 bypass convolutions
+        self.convs = nn.ModuleList([SpectralConv2d(width, width, modes1, modes2) for _ in range(4)])
+        self.ws = nn.ModuleList([nn.Conv2d(width, width, kernel_size=1) for _ in range(4)])
+
+        # 3. Projection layer: hidden width -> (u, v, p)
+        self.fc1 = nn.Linear(width, 64)
+        self.fc2 = nn.Linear(64, out_channels)
+
+    def forward(self, x):
+        # x shape: (B, in_channels, H, W)
+        x = x.permute(0, 2, 3, 1)       # -> (B, H, W, C) for Linear
+        x = self.fc0(x)
+        x = x.permute(0, 3, 1, 2)       # -> (B, width, H, W) for SpectralConv2d
+
+        for conv, w in zip(self.convs, self.ws):
+            x = F.gelu(conv(x) + w(x))
+
+        x = x.permute(0, 2, 3, 1)       # -> (B, H, W, width)
+        x = F.gelu(self.fc1(x))
+        x = self.fc2(x)
+        return x.permute(0, 3, 1, 2)    # -> (B, out_channels, H, W)
 
 class SpectralConv2d(nn.Module):
     def __init__(self, in_channels, out_channels, modes1, modes2):
@@ -39,8 +69,8 @@ class SpectralConv2d(nn.Module):
         return torch.fft.irfft2(out_ft, s=(H, W))
 
 if __name__ == "__main__":
-    # Sanity check: batch of 4 grids, 3 channels (x, y, Re), 64x64 resolution
-    dummy_grid = torch.randn(4, 3, 64, 64)
+    # Sanity check: batch of 4 grids, 3 channels (x, y, Re), 32x32 resolution
+    dummy_grid = torch.randn(4, 3, 32, 32)
     layer = SpectralConv2d(in_channels=3, out_channels=32, modes1=12, modes2=12)
     out = layer(dummy_grid)
     print("Input shape :", dummy_grid.shape)
