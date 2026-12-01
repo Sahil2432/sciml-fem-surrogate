@@ -92,4 +92,4 @@ with tab_fem:
     x_lin = np.linspace(0.0, length, fem_res)
     y_lin = np.linspace(0.0, length, fem_res)
     Xg, Yg = np.meshgrid(x_lin, y_lin, indexing="ij")
-    mask_np = ((Xg**2 + Yg**2) >= radius**2).astype(np.float32
+    mask_np = ((Xg**2 + Yg**2) >= radius**2).astype(np.float32)
