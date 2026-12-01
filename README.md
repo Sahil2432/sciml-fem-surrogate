@@ -28,6 +28,12 @@ To demonstrate generalization from CFD to unstructured Solid Mechanics meshes, `
 
 ![FEM Surrogate Comparison](fem_surrogate_comparison.png)
 
+### Parametric Geometry Generalization (`train_fem_fno.py`)
+- **Task:** Predict full 2D von Mises stress fields across varying circular hole radii $R \in [0.25, 0.75]\text{ m}$ using a binary geometry mask channel.
+- **Zero-Shot Speedup:** Evaluates unseen geometries in milliseconds compared to live `scikit-fem` assembly and solve, with an interactive **Hole Radius ($R$) slider** in the live Streamlit dashboard.
+
+![Parametric FEM FNO Generalization](fem_fno_generalization.png)
+
 ## Benchmark Results (5,000 Points)
 
 | Model | Validation/Full MSE | Continuity Residual | Inference Time (5k pts) |
