@@ -4,6 +4,14 @@ from model import CFDSurrogateMLP
 from train_pinn import navier_stokes_loss
 from fno import FNO2d
 from train_pino import pde_residual_grid
+from generate_fem_data import solve_plate_with_hole
+
+
+def test_fem_plate_with_hole():
+    mesh, u_x, u_y, von_mises = solve_plate_with_hole(nx=12, ny=12)
+    assert len(von_mises) == mesh.p.shape[1]
+    assert np.isfinite(von_mises).all()
+    assert von_mises.max() > 150.0  # Confirms stress concentration above 100 MPa applied traction
 
 def test_dataset_normalization():
     ds = CFDDataset("Data/aerofoil_cfd.csv", ["x", "y"], ["u", "v", "p"])

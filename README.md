@@ -19,6 +19,15 @@ $$\frac{\partial u}{\partial x} + \frac{\partial v}{\partial y} = 0$$
 
 Derivatives are computed via `torch.autograd.grad` with chain-rule rescaling to account for Z-score feature normalization.
 
+## Solid Mechanics Benchmark: 2D Plate with Circular Hole (FEM)
+
+To demonstrate generalization from CFD to unstructured Solid Mechanics meshes, `generate_fem_data.py` solves 2D plane-strain linear elasticity on a quarter-plate with a circular cutout under 100 MPa uniaxial tension using `scikit-fem`.
+
+- **Surrogate (`train_fem_surrogate.py`):** Predicts nodal displacements `(u_x, u_y)` and von Mises stress directly on unstructured mesh coordinates `(x, y)` in milliseconds.
+- **Interactive Demo:** Available under the **Solid Mechanics** tab in the live Streamlit dashboard.
+
+![FEM Surrogate Comparison](fem_surrogate_comparison.png)
+
 ## Benchmark Results (5,000 Points)
 
 | Model | Validation/Full MSE | Continuity Residual | Inference Time (5k pts) |
