@@ -2,6 +2,7 @@ import torch
 from dataset import CFDDataset
 from model import CFDSurrogateMLP
 from train_pinn import navier_stokes_loss
+from fno import FNO2d
 
 def test_dataset_normalization():
     ds = CFDDataset("Data/aerofoil_cfd.csv", ["x", "y"], ["u", "v", "p"])
@@ -24,3 +25,11 @@ if __name__ == "__main__":
     test_dataset_normalization()
     test_model_and_pde_autograd()
     print("All pipeline & autograd tests passed.")
+
+def test_fno_resolution_invariance():
+    model = FNO2d(modes1=12, modes2=12, width=16)
+    for res in (32, 64):
+        x = torch.randn(2, 3, res, res)
+        out = model(x)
+        assert out.shape == (2, 3, res, res)
+        assert torch.isfinite(out).all()
